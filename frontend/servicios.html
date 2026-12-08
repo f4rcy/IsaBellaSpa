@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IsaBellaSpa - Servicios</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <header>
+
+        <div class="logo">
+            <img src="images/logo_spa.png"
+                 alt="IsaBellaSpa Logo"
+                 class="logo-img">
+            <h1>IsaBellaSpa</h1>
+        </div>
+
+        <nav>
+            <a href="index.html">Inicio</a>
+            <a href="servicios.html">Servicios</a>
+            <a href="quienes-somos.html">Quiénes Somos</a>
+            <a href="contacto.html">Contacto</a>
+            <a href="login.html">Admin</a>
+        </nav>
+
+        <div class="header-social">
+            <a href="https://www.instagram.com/valen_sanabria26?igsh=YTYycDBkazVtNmtk"
+               target="_blank"
+               class="social-link instagram">
+                <i class="fab fa-instagram"></i>
+            </a>
+            <a href="https://www.tiktok.com/@chiki102604?_r=1&_t=ZS-979vJXRCkaq"
+               target="_blank"
+               class="social-link tiktok">
+                <i class="fab fa-tiktok"></i>
+            </a>
+            <a href="https://wa.me/3235842197"
+               target="_blank"
+               class="social-link whatsapp">
+                <i class="fab fa-whatsapp"></i>
+            </a>
+        </div>
+
+    </header>
+
+    <main>
+
+        <h2 class="titulo-servicios">
+            ✨ Nuestros Servicios
+        </h2>
+
+        <div class="categorias-grid">
+
+            <!-- ============================================================ -->
+            <!-- MANICURE -->
+            <!-- ============================================================ -->
+            <div class="categoria-card">
+                <img src="images/unas.jpeg" alt="Manicure">
+                <div class="categoria-content">
+                    <h3>💅 Manicure</h3>
+                    <p class="categoria-descripcion">Cuidado y embellecimiento de uñas con técnicas profesionales</p>
+
+                    <div class="categoria-acciones">
+                        <button onclick="mostrarCategoria('manicure', this)" class="btn-ver-mas">
+                            <span class="btn-texto">Ver más</span>
+                            <span class="btn-icono"><i class="fas fa-chevron-down"></i></span>
+                        </button>
+                    </div>
+
+                    <div id="manicure" class="detalle-servicios"></div>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- PEDICURE -->
+            <!-- ============================================================ -->
+            <div class="categoria-card">
+                <img src="images/pedicure.jpeg" alt="Pedicure">
+                <div class="categoria-content">
+                    <h3>🦶 Pedicure</h3>
+                    <p class="categoria-descripcion">Tratamiento completo para pies con hidratación profunda</p>
+
+                    <div class="categoria-acciones">
+                        <button onclick="mostrarCategoria('pedicure', this)" class="btn-ver-mas">
+                            <span class="btn-texto">Ver más</span>
+                            <span class="btn-icono"><i class="fas fa-chevron-down"></i></span>
+                        </button>
+                    </div>
+
+                    <div id="pedicure" class="detalle-servicios"></div>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- MASAJES -->
+            <!-- ============================================================ -->
+            <div class="categoria-card">
+                <img src="images/spa.jpeg" alt="Masajes">
+                <div class="categoria-content">
+                    <h3>💆 Masajes</h3>
+                    <p class="categoria-descripcion">Técnicas de relajación y recuperación muscular</p>
+
+                    <div class="categoria-acciones">
+                        <button onclick="mostrarCategoria('masajes', this)" class="btn-ver-mas">
+                            <span class="btn-texto">Ver más</span>
+                            <span class="btn-icono"><i class="fas fa-chevron-down"></i></span>
+                        </button>
+                    </div>
+
+                    <div id="masajes" class="detalle-servicios"></div>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- FACIALES -->
+            <!-- ============================================================ -->
+            <div class="categoria-card">
+                <img src="images/facial.jpeg" alt="Faciales">
+                <div class="categoria-content">
+                    <h3>✨ Faciales</h3>
+                    <p class="categoria-descripcion">Tratamientos especializados para el cuidado de tu piel</p>
+
+                    <div class="categoria-acciones">
+                        <button onclick="mostrarCategoria('faciales', this)" class="btn-ver-mas">
+                            <span class="btn-texto">Ver más</span>
+                            <span class="btn-icono"><i class="fas fa-chevron-down"></i></span>
+                        </button>
+                    </div>
+
+                    <div id="faciales" class="detalle-servicios"></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 IsaBellaSpa - Tu espacio de belleza y bienestar</p>
+    </footer>
+
+    <!-- ============================================================ -->
+    <!-- JAVASCRIPT -->
+    <!-- ============================================================ -->
+    <script>
+
+        // ============================================================
+        // RESERVAR SERVICIO (Usado por los botones dentro de "Ver más")
+        // ============================================================
+        function reservarServicio(id_servicio, nombre_servicio, precio) {
+            const servicioData = {
+                id_servicio: id_servicio,
+                nombre: nombre_servicio,
+                precio: precio
+            };
+            localStorage.setItem('servicioSeleccionado', JSON.stringify(servicioData));
+            window.location.href = 'reservar.html';
+        }
+
+        // ============================================================
+        // MOSTRAR / OCULTAR CATEGORÍA (Botón "Ver más")
+        // ============================================================
+        function mostrarCategoria(categoria, boton) {
+            const contenedor = document.getElementById(categoria);
+            const icono = boton.querySelector('.btn-icono i');
+            const texto = boton.querySelector('.btn-texto');
+
+            if (contenedor.style.display === 'block') {
+                contenedor.style.display = 'none';
+                texto.textContent = 'Ver más';
+                icono.className = 'fas fa-chevron-down';
+                boton.classList.remove('active');
+            } else {
+                // Ocultar otras categorías abiertas
+                document.querySelectorAll('.detalle-servicios').forEach(el => {
+                    if (el.id !== categoria) {
+                        el.style.display = 'none';
+                        const otrosBotones = document.querySelectorAll('.btn-ver-mas');
+                        otrosBotones.forEach(btn => {
+                            if (btn !== boton) {
+                                btn.querySelector('.btn-texto').textContent = 'Ver más';
+                                btn.querySelector('.btn-icono i').className = 'fas fa-chevron-down';
+                                btn.classList.remove('active');
+                            }
+                        });
+                    }
+                });
+
+                contenedor.style.display = 'block';
+                texto.textContent = 'Ver menos';
+                icono.className = 'fas fa-chevron-up';
+                boton.classList.add('active');
+            }
+
+            // Cargar contenido dinámico si está vacío
+            if (contenedor.innerHTML === '' || contenedor.innerHTML.trim() === '') {
+                cargarContenidoCategoria(categoria, contenedor);
+            }
+        }
+
+        // ============================================================
+        // CARGAR CONTENIDO DE CATEGORÍA
+        // ============================================================
+        function cargarContenidoCategoria(categoria, contenedor) {
+            let contenido = '';
+
+            switch (categoria) {
+
+                // ==================== MANICURE ====================
+                case 'manicure':
+                    contenido = `
+                        <div class="servicio-item">
+                            <h4>💅 Manicure Tradicional</h4>
+                            <p>Limpieza y embellecimiento de uñas con esmalte tradicional</p>
+                            <strong>$15.000 COP</strong>
+                            <p class="duracion">⏱️ 45 minutos</p>
+                            <button onclick="reservarServicio(1, 'Manicure Tradicional', 15000)" class="btn-reservar-servicio">
+                                <i class="fas fa-calendar-plus"></i> Reservar
+                            </button>
+                        </div>
+                        <div class="servicio-item">
+                            <h4>✨ Manicure Semipermanente</h4>
+                            <p>Esmaltado de larga duración con acabado perfecto</p>
+                            <strong>$30.000 COP</strong>
+                            <p class="duracion">⏱️ 60 minutos</p>
+                            <button onclick="reservarServicio(2, 'Manicure Semipermanente', 30000)" class="btn-reservar-servicio">
+                                <i class="fas fa-calendar-plus"></i> Reservar
+                            </button>
+                        </div>
+                    `;
+                    break;
+
+                // ==================== PEDICURE ====================
+                case 'pedicure':
+                    contenido = `
+                        <div class="servicio-item">
+                            <h4>🦶 Pedicure Tradicional</h4>
+                            <p>Limpieza y embellecimiento de uñas de pies con esmalte tradicional</p>
+                            <strong>$15.000 COP</strong>
+                            <p class="duracion">⏱️ 75 minutos</p>
+                            <button onclick="reservarServicio(3, 'Pedicure Tradicional', 15000)" class="btn-reservar-servicio">
+                                <i class="fas fa-calendar-plus"></i> Reservar
+                            </button>
+                        </div>
+                        <div class="servicio-item">
+                            <h4>✨ Pedicure Semipermanente</h4>
+                            <p>Esmaltado de larga duración con acabado perfecto</p>
+                            <strong>$25.000 COP</strong>
+                            <p class="duracion">⏱️ 75 minutos</p>
+                            <button onclick="reservarServicio(4, 'Pedicure Semipermanente', 25000)" class="btn-reservar-servicio">
+                                <i class="fas fa-calendar-plus"></i> Reservar
+                            </button>
+                        </div>
+                    `;
+                    break;
+
+                // ==================== MASAJES ====================
+                case 'masajes':
+                    contenido = `
+                        <div class="servicio-item">
+                            <h4>💆 Masaje Relajante</h4>
+                            <p>Técnicas suaves para liberar estrés y tensión muscular</p>
+                            <strong>$55.000 COP</strong>
+                            <p class="duracion">⏱️ 60 minutos</p>
+                            <button onclick="reservarServicio(7, 'Masaje Relajante', 55000)" class="btn-reservar-servicio">
+                                <i class="fas fa-calendar-plus"></i> Reservar
+                            </button>
+                        </div>
+                        <div class="servicio-item">
+                            <h4>💪 Masaje Descontracturante</h4>
+                            <p>Alivio de contracturas musculares profundas</p>
+                            <strong>$85.000 COP</strong>
+                            <p class="duracion">⏱️ 75 minutos</p>
+                            <button onclick="reservarServicio(8, 'Masaje Descontracturante', 85000)" class="btn-reservar-servicio">
+                                <i class="fas fa-calendar-plus"></i> Reservar
+                            </button>
+                        </div>
+                    `;
+                    break;
+
+                // ==================== FACIALES ====================
+                case 'faciales':
+                    contenido = `
+                        <div class="servicio-item">
+                            <h4>🧖 Limpieza Facial Sencilla</h4>
+                            <p>Eliminación de impurezas y revitalización de la piel</p>
+                            <strong>$50.000 COP</strong>
+                            <p class="duracion">⏱️ 90 minutos</p>
+                            <button onclick="reservarServicio(5, 'Limpieza Facial Sencilla', 50000)" class="btn-reservar-servicio">
+                                <i class="fas fa-calendar-plus"></i> Reservar
+                            </button>
+                        </div>
+                        <div class="servicio-item">
+                            <h4>✨ Limpieza Facial Premium</h4>
+                            <p>Eliminación de impurezas y revitalización con extracción</p>
+                            <strong>$80.000 COP</strong>
+                            <p class="duracion">⏱️ 90 minutos</p>
+                            <button onclick="reservarServicio(6, 'Limpieza Facial Premium', 80000)" class="btn-reservar-servicio">
+                                <i class="fas fa-calendar-plus"></i> Reservar
+                            </button>
+                        </div>
+                    `;
+                    break;
+
+                default:
+                    contenido = '<p>No hay servicios disponibles en esta categoría.</p>';
+                    break;
+            }
+
+            contenedor.innerHTML = contenido;
+        }
+
+    </script>
+</body>
+</html>

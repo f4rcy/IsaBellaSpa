@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IsaBellaSpa - Panel Administrador</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+    <header>
+
+    <div class="logo">
+        <img src="images/logo_spa.png"
+             alt="IsaBellaSpa Logo"
+             class="logo-img">
+
+        <h1>IsaBellaSpa</h1>
+    </div>
+
+    <nav>
+
+        <a href="index.html">Inicio</a>
+        <a href="servicios.html">Servicios</a>
+        <a href="quienes-somos.html">Quiénes Somos</a>
+        <a href="contacto.html">Contacto</a>
+        <a href="login.html">Admin</a>
+
+    </nav>
+
+    <div class="header-social">
+
+        <a href="https://www.instagram.com/valen_sanabria26?igsh=YTYycDBkazVtNmtk"
+           target="_blank"
+           class="social-link instagram">
+
+            <i class="fab fa-instagram"></i>
+
+        </a>
+
+        <a href="https://www.tiktok.com/@chiki102604?_r=1&_t=ZS-979vJXRCkaq"
+           target="_blank"
+           class="social-link tiktok">
+
+            <i class="fab fa-tiktok"></i>
+
+        </a>
+
+        <a href="https://wa.me/3235842197"
+           target="_blank"
+           class="social-link whatsapp">
+
+            <i class="fab fa-whatsapp"></i>
+
+        </a>
+
+    </div>
+
+</header>
+
+    <main>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h2>📋 Panel de Administración</h2>
+            <button onclick="logout()" class="btn btn-secondary">Cerrar Sesión</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('citas')">📅 Citas Agendadas</button>
+            <button class="tab-btn" onclick="showTab('reportes')">📊 Reportes de Pago</button>
+        </div>
+
+        <!-- Tabla de Citas -->
+        <div id="tab-citas" class="tab-content active">
+            <div class="table-container">
+                <div id="messageDiv" class="message"></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>N° Cita</th>
+                            <th>Cliente</th>
+                            <th>Teléfono</th>
+                            <th>Colaborador</th>
+                            <th>Servicio</th>
+                            <th>Valor</th>
+                            <th>Fecha</th>
+                            <th>Hora</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="citasTableBody">
+                        <tr><td colspan="10" style="text-align: center;">Cargando citas...</td</td>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Reportes de Pago -->
+        <div id="tab-reportes" class="tab-content">
+            <div class="reportes-container">
+                <h3>📊 Reporte de Pagos a Colaboradores (Últimos 15 días)</h3>
+                <div id="reportesContent">
+                    <p>Cargando reportes...</p>
+                </div>
+                <button id="btnGenerarPDF" class="btn btn-success" style="margin-top: 1rem;">📄 Generar Reporte de Pago PDF</button>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 IsaBellaSpa - Tu espacio de belleza y bienestar</p>
+    </footer>
+
+    <script>
+        let citasData = [];
+        
+        const admin = localStorage.getItem('user');
+        const rol = localStorage.getItem('rol');
+        if (!admin || rol !== 'admin') {
+            window.location.href = 'login.html';
+        }
+        
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            if (tabName === 'citas') {
+                document.getElementById('tab-citas').classList.add('active');
+                document.querySelector('.tab-btn').classList.add('active');
+            } else {
+                document.getElementById('tab-reportes').classList.add('active');
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                cargarReportesPago();
+            }
+        }
+        
+        async function cargarCitas() {
+            try {
+                const response = await fetch(API_URL + '/api/citas');
+                citasData = await response.json();
+                
+                const tbody = document.getElementById('citasTableBody');
+                if (citasData.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="10" style="text-align: center;">No hay citas agendadas</td</td>';
+                    return;
+                }
+                
+                tbody.innerHTML = citasData.map(cita => `
+                    <tr>
+                        <td>${cita.num_cita}</td>
+                        <td>${cita.nom_clie}</td>
+                        <td>${cita.tel_clie}</td>
+                        <td>${cita.nom_prof}</td>
+                        <td>${cita.nombre_servicio || 'No especificado'}</td>
+                        <td>$${cita.precio ? cita.precio.toLocaleString('es-CO') : 'N/A'}</td>
+                        <td>${new Date(cita.fecha).toLocaleDateString('es-CO')}</td>
+                        <td>${cita.hora.substring(0,5)}</td>
+                        <td>
+                            <select onchange="cambiarEstado(${cita.id_cita}, this.value)" style="padding: 5px; border-radius: 5px;">
+                                <option value="pendiente" ${cita.estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                                <option value="completada" ${cita.estado === 'completada' ? 'selected' : ''}>Completada</option>
+                                <option value="cancelada" ${cita.estado === 'cancelada' ? 'selected' : ''}>Cancelada</option>
+                            </select>
+                        </td>
+                        <td>
+                            <button onclick="verDetalle(${cita.id_cita})" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;">Ver</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                document.getElementById('citasTableBody').innerHTML = '<tr><td colspan="10" style="text-align: center; color: red;">Error al cargar las citas</td</td>';
+            }
+        }
+        
+        async function cambiarEstado(id, estado) {
+            try {
+                const response = await fetch(`${API_URL}/api/citas/${id}/estado`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ estado })
+                });
+                if (response.ok) {
+                    showMessage('messageDiv', 'Estado actualizado correctamente');
+                    cargarCitas();
+                }
+            } catch (error) {
+                showMessage('messageDiv', 'Error al actualizar estado', true);
+            }
+        }
+        
+        async function cargarReportesPago() {
+            try {
+                const response = await fetch(API_URL + '/api/resumen-todos-pagos');
+                const data = await response.json();
+                
+                const container = document.getElementById('reportesContent');
+                
+                let html = `
+                    <div style="background: #f0e6d2; padding: 1rem; border-radius: 10px; margin-bottom: 1rem;">
+                        <p><strong>📅 Período:</strong> ${data.periodo.desde} al ${data.periodo.hasta}</p>
+                        <p><strong>💰 Total de servicios:</strong> $${data.resumen_general.total_servicios.toLocaleString('es-CO')}</p>
+                        <p><strong>💵 Total a pagar a colaboradores (90%):</strong> $${data.resumen_general.total_pagar_colaboradores.toLocaleString('es-CO')}</p>
+                        <p><strong>🏢 Ganancia del local (10%):</strong> $${data.resumen_general.total_ganancia_local.toLocaleString('es-CO')}</p>
+                    </div>
+                `;
+                
+                for (const colab of data.colaboradores) {
+                    html += `
+                        <div class="profesional-report">
+                            <h4>👩‍💼 ${colab.nombre}</h4>
+                            <table style="width: 100%; margin-top: 10px;">
+                                <tr>
+                                    <td><strong>Citas completadas:</strong></td>
+                                    <td>${colab.total_citas}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Total servicios:</strong></td>
+                                    <td>$${colab.total_servicios.toLocaleString('es-CO')}</td>
+                                </tr>
+                                <tr style="color: #dc3545;">
+                                    <td><strong>(-) 10% Administración:</strong></td>
+                                    <td>$${colab.ganancia_administracion.toLocaleString('es-CO')}</td>
+                                </tr>
+                                <tr style="color: #28a745; font-weight: bold;">
+                                    <td><strong>💰 A Pagar (90%):</strong></td>
+                                    <td>$${colab.pago_colaborador.toLocaleString('es-CO')}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    `;
+                }
+                
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('reportesContent').innerHTML = '<p style="color: red;">Error al cargar reportes</p>';
+            }
+        }
+        
+       async function generarReporteAdminPDF() {
+    try {
+        const response = await fetch(API_URL + '/api/resumen-todos-pagos');
+        const data = await response.json();
+        
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('landscape');
+        
+        // Encabezado - SIN EMOJIS
+        doc.setFontSize(20);
+        doc.setTextColor(44, 24, 16);
+        doc.text('BELLASPA', 148, 20, { align: 'center' });
+        
+        doc.setFontSize(14);
+        doc.setTextColor(100, 100, 100);
+        doc.text('REPORTE GENERAL DE PAGOS A COLABORADORES', 148, 30, { align: 'center' });
+        
+        doc.setFontSize(10);
+        doc.setTextColor(0, 0, 0);
+        doc.text(`Periodo: ${data.periodo.desde} al ${data.periodo.hasta} (Ultimos 15 dias)`, 14, 42);
+        doc.text(`Fecha de emision: ${new Date().toLocaleString('es-CO')}`, 14, 49);
+        
+        doc.line(14, 55, 290, 55);
+        
+        // Tabla de colaboradores - SIN EMOJIS
+        doc.setFontSize(11);
+        doc.setTextColor(44, 24, 16);
+        doc.text('RESUMEN POR COLABORADOR', 14, 65);
+        
+        const tableBody = data.colaboradores.map(c => [
+            c.nombre,
+            c.total_citas.toString(),
+            `$${c.total_servicios.toLocaleString('es-CO')}`,
+            `$${c.ganancia_administracion.toLocaleString('es-CO')}`,
+            `$${c.pago_colaborador.toLocaleString('es-CO')}`
+        ]);
+        
+        // Agregar fila de totales
+        tableBody.push([
+            'TOTALES',
+            data.colaboradores.reduce((sum, c) => sum + c.total_citas, 0).toString(),
+            `$${data.resumen_general.total_servicios.toLocaleString('es-CO')}`,
+            `$${(data.resumen_general.total_servicios * 0.1).toLocaleString('es-CO')}`,
+            `$${data.resumen_general.total_pagar_colaboradores.toLocaleString('es-CO')}`
+        ]);
+        
+        doc.autoTable({
+            startY: 70,
+            head: [['Colaborador', 'Citas', 'Total Servicios', '10% Admin', 'A Pagar (90%)']],
+            body: tableBody,
+            theme: 'striped',
+            headStyles: { fillColor: [44, 24, 16], textColor: [255, 255, 255] },
+            footStyles: { fillColor: [240, 230, 210], textColor: [44, 24, 16], fontStyle: 'bold' }
+        });
+        
+        // Resumen financiero del local - SIN EMOJIS
+        let finalY = doc.lastAutoTable.finalY + 15;
+        
+        doc.setFontSize(12);
+        doc.setTextColor(44, 24, 16);
+        doc.text('GANANCIAS DEL LOCAL (Administracion)', 14, finalY);
+        finalY += 10;
+        
+        doc.setFontSize(11);
+        doc.setTextColor(0, 0, 0);
+        doc.text(`Total de servicios realizados en el periodo: $${data.resumen_general.total_servicios.toLocaleString('es-CO')}`, 20, finalY);
+        finalY += 8;
+        doc.text(`Total pagado a colaboradores (90%): $${data.resumen_general.total_pagar_colaboradores.toLocaleString('es-CO')}`, 20, finalY);
+        finalY += 8;
+        
+        doc.setFontSize(13);
+        doc.setTextColor(34, 139, 34);
+        doc.text(`GANANCIA TOTAL DEL LOCAL (10%): $${data.resumen_general.total_ganancia_local.toLocaleString('es-CO')}`, 20, finalY);
+        
+        doc.save(`reporte_admin_pagos_${new Date().toISOString().slice(0,10)}.pdf`);
+        
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error al generar el reporte PDF');
+    }
+}
+        
+        function verDetalle(id) {
+            const cita = citasData.find(c => c.id_cita === id);
+            if (cita) {
+                alert(`📋 Detalle de Cita\n\nNúmero: ${cita.num_cita}\nCliente: ${cita.nom_clie}\nTeléfono: ${cita.tel_clie}\nColaborador: ${cita.nom_prof}\nServicio: ${cita.nombre_servicio || 'No especificado'}\nValor: $${cita.precio ? cita.precio.toLocaleString('es-CO') : 'N/A'}\nFecha: ${new Date(cita.fecha).toLocaleDateString('es-CO')}\nHora: ${cita.hora.substring(0,5)}\nEstado: ${cita.estado}`);
+            }
+        }
+        
+        function logout() {
+            localStorage.removeItem('user');
+            localStorage.removeItem('rol');
+            window.location.href = 'login.html';
+        }
+        
+        function showMessage(elementId, message, isError = false) {
+            const msgDiv = document.getElementById(elementId);
+            msgDiv.textContent = message;
+            msgDiv.className = isError ? 'message error' : 'message success';
+            msgDiv.style.display = 'block';
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+            }, 3000);
+        }
+        
+        document.getElementById('btnGenerarPDF').addEventListener('click', generarReporteAdminPDF);
+        
+        cargarCitas();
+        setInterval(cargarCitas, 30000);
+    </script>
+</body>
+</html>

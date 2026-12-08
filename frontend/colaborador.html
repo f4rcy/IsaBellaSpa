@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IsaBellaSpa - Panel Colaborador</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+    <header>
+
+    <div class="logo">
+        <img src="images/logo_spa.png"
+             alt="IsaBellaSpa Logo"
+             class="logo-img">
+
+        <h1>IsaBellaSpa</h1>
+    </div>
+
+    <nav>
+
+        <a href="index.html">Inicio</a>
+        <a href="servicios.html">Servicios</a>
+        <a href="quienes-somos.html">Quiénes Somos</a>
+        <a href="contacto.html">Contacto</a>
+        <a href="login.html">Admin</a>
+
+    </nav>
+
+    <div class="header-social">
+
+        <a href="https://www.instagram.com/valen_sanabria26?igsh=YTYycDBkazVtNmtk"
+           target="_blank"
+           class="social-link instagram">
+
+            <i class="fab fa-instagram"></i>
+
+        </a>
+
+        <a href="https://www.tiktok.com/@chiki102604?_r=1&_t=ZS-979vJXRCkaq"
+           target="_blank"
+           class="social-link tiktok">
+
+            <i class="fab fa-tiktok"></i>
+
+        </a>
+
+        <a href="https://wa.me/3235842197"
+           target="_blank"
+           class="social-link whatsapp">
+
+            <i class="fab fa-whatsapp"></i>
+
+        </a>
+
+    </div>
+
+</header>
+
+    <main>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h2>📋 Mis Citas Agendadas</h2>
+            <button onclick="logout()" class="btn btn-secondary">Cerrar Sesión</button>
+        </div>
+
+        <div class="table-container">
+            <div id="messageDiv" class="message"></div>
+            <div id="colaboradorInfo" style="background: #f0e6d2; padding: 1rem; border-radius: 10px; margin-bottom: 1rem;">
+                <p><strong>👩‍💼 Colaborador:</strong> <span id="colaboradorNombre"></span></p>
+                <p><strong>📧 Email:</strong> <span id="colaboradorEmail"></span></p>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>N° Cita</th>
+                        <th>Cliente</th>
+                        <th>Teléfono</th>
+                        <th>Servicio</th>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="citasTableBody">
+                    <tr><td colspan="7" style="text-align: center;">Cargando citas...</td</tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Sección de resumen de pago para el colaborador -->
+        <div class="reportes-container" style="margin-top: 2rem;">
+            <h3>📊 Mi Resumen de Pago (Últimos 15 días)</h3>
+            <div id="resumenPago">
+                <p>Cargando resumen...</p>
+            </div>
+            <button id="btnMiReportePDF" class="btn btn-success" style="margin-top: 1rem;">📄 Generar Mi Reporte de Pago PDF</button>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 IsaBellaSpa - Tu espacio de belleza y bienestar</p>
+    </footer>
+
+    <script>
+        const colaborador = JSON.parse(localStorage.getItem('user') || '{}');
+        const rol = localStorage.getItem('rol');
+        
+        if (!colaborador || rol !== 'colaborador') {
+            window.location.href = 'login.html';
+        }
+        
+        document.getElementById('colaboradorNombre').textContent = colaborador.nom_prof || colaborador.usuario;
+        document.getElementById('colaboradorEmail').textContent = colaborador.email || 'No registrado';
+        
+        async function cargarMisCitas() {
+            try {
+                const response = await fetch(`${API_URL}/api/citas/profesional/${colaborador.id_prof}`);
+                const citas = await response.json();
+                
+                const tbody = document.getElementById('citasTableBody');
+                if (citas.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">No tienes citas asignadas</td</tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = citas.map(cita => `
+                    <tr>
+                        <td>${cita.num_cita}</td>
+                        <td>${cita.nom_clie}</td>
+                        <td>${cita.tel_clie}</td>
+                        <td>${cita.nombre_servicio || 'No especificado'}</td>
+                        <td>${new Date(cita.fecha).toLocaleDateString('es-CO')}</td>
+                        <td>${cita.hora.substring(0,5)}</td>
+                        <td>
+                            <span style="padding: 5px 10px; border-radius: 15px; background: ${cita.estado === 'completada' ? '#d4edda' : '#fff3cd'};">
+                                ${cita.estado === 'completada' ? '✓ Completada' : '⏳ Pendiente'}
+                            </span>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                document.getElementById('citasTableBody').innerHTML = '<tr><td colspan="7" style="text-align: center; color: red;">Error al cargar tus citas</td</tr>';
+            }
+        }
+        
+        async function cargarResumenPago() {
+            try {
+                const response = await fetch(`${API_URL}/api/resumen-colaborador-pago/${colaborador.id_prof}`);
+                const data = await response.json();
+                
+                const container = document.getElementById('resumenPago');
+                
+                if (data.clientes.length === 0) {
+                    container.innerHTML = '<p>No hay servicios completados en los últimos 15 días.</p>';
+                    return;
+                }
+                
+                let html = `
+                    <div style="background: white; padding: 1rem; border-radius: 10px;">
+                        <p><strong>📅 Período:</strong> ${data.fecha_desde} al ${data.fecha_hasta}</p>
+                        <p><strong>👥 Clientes atendidos:</strong> ${data.clientes.length}</p>
+                        <hr>
+                        <table style="width: 100%; margin-top: 10px;">
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Servicio</th>
+                                    <th>Valor</th>
+                                    <th>Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.clientes.map(c => `
+                                    <tr>
+                                        <td>${c.nom_clie}</td>
+                                        <td>${c.nombre_servicio}</td>
+                                        <td>$${c.precio.toLocaleString('es-CO')}</td>
+                                        <td>${new Date(c.fecha).toLocaleDateString('es-CO')}</td>
+                                    </tr>
+                                `).join('')}
+                                <tr style="font-weight: bold; background-color: #f0e6d2;">
+                                    <td colspan="2">TOTAL SERVICIOS</td>
+                                    <td colspan="2">$${data.total_servicios.toLocaleString('es-CO')}</td>
+                                </tr>
+                                <tr style="background-color: #ffe6d5;">
+                                    <td colspan="2">(-) 10% Administración</td>
+                                    <td colspan="2">$${data.ganancia_administracion.toLocaleString('es-CO')}</td>
+                                </tr>
+                                <tr style="font-weight: bold; background-color: #d4edda;">
+                                    <td colspan="2">💰 TOTAL A PAGAR </td>
+                                    <td colspan="2">$${data.pago_colaborador.toLocaleString('es-CO')}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('resumenPago').innerHTML = '<p style="color: red;">Error al cargar el resumen de pago</p>';
+            }
+        }
+        
+       async function generarMiReportePDF() {
+    try {
+        const response = await fetch(`${API_URL}/api/resumen-colaborador-pago/${colaborador.id_prof}`);
+        const data = await response.json();
+        
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        // Encabezado - SIN EMOJIS
+        doc.setFontSize(20);
+        doc.setTextColor(44, 24, 16);
+        doc.text('BELLASPA', 105, 20, { align: 'center' });
+        
+        doc.setFontSize(14);
+        doc.setTextColor(100, 100, 100);
+        doc.text('REPORTE DE PAGO - COLABORADOR', 105, 30, { align: 'center' });
+        
+        doc.setFontSize(11);
+        doc.setTextColor(0, 0, 0);
+        doc.text(`Colaborador: ${colaborador.nom_prof || colaborador.usuario}`, 14, 45);
+        doc.text(`Periodo: ${data.fecha_desde} al ${data.fecha_hasta} (Ultimos 15 dias)`, 14, 52);
+        doc.text(`Fecha de emision: ${new Date().toLocaleString('es-CO')}`, 14, 59);
+        
+        doc.line(14, 65, 200, 65);
+        
+        doc.setFontSize(12);
+        doc.setTextColor(44, 24, 16);
+        doc.text('CLIENTES ATENDIDOS', 14, 75);
+        
+        if (data.clientes.length === 0) {
+            doc.setTextColor(255, 0, 0);
+            doc.text('No hay clientes atendidos en los ultimos 15 dias', 14, 85);
+        } else {
+            const tableBody = data.clientes.map(c => [
+                c.num_cita.toString(),
+                c.nom_clie,
+                c.tel_clie,
+                c.nombre_servicio,
+                new Date(c.fecha).toLocaleDateString('es-CO'),
+                `$${c.precio.toLocaleString('es-CO')}`
+            ]);
+            
+            doc.autoTable({
+                startY: 80,
+                head: [['N° Cita', 'Cliente', 'Telefono', 'Servicio', 'Fecha', 'Valor']],
+                body: tableBody,
+                theme: 'striped',
+                headStyles: { fillColor: [44, 24, 16], textColor: [255, 255, 255] },
+                columnStyles: {
+                    0: { cellWidth: 20 },
+                    1: { cellWidth: 35 },
+                    2: { cellWidth: 25 },
+                    3: { cellWidth: 40 },
+                    4: { cellWidth: 25 },
+                    5: { cellWidth: 25 }
+                }
+            });
+            
+            let finalY = doc.lastAutoTable.finalY + 10;
+            
+            doc.setFontSize(12);
+            doc.setTextColor(44, 24, 16);
+            doc.text('RESUMEN DE PAGO', 14, finalY);
+            finalY += 10;
+            
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+            
+            doc.text(`Total de servicios realizados: $${data.total_servicios.toLocaleString('es-CO')}`, 20, finalY);
+            finalY += 8;
+            doc.text(`(-) 10% Administracion: $${data.ganancia_administracion.toLocaleString('es-CO')}`, 20, finalY);
+            finalY += 8;
+            
+            doc.setFontSize(12);
+            doc.setTextColor(34, 139, 34);
+            doc.text(`TOTAL A PAGAR : $${data.pago_colaborador.toLocaleString('es-CO')}`, 20, finalY);
+        }
+        
+        doc.save(`reporte_pago_${colaborador.usuario}_${new Date().toISOString().slice(0,10)}.pdf`);
+        
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error al generar el reporte PDF');
+    }
+}
+        
+        function logout() {
+            localStorage.removeItem('user');
+            localStorage.removeItem('rol');
+            window.location.href = 'login.html';
+        }
+        
+        cargarMisCitas();
+        cargarResumenPago();
+        setInterval(cargarMisCitas, 30000);
+        
+        document.getElementById('btnMiReportePDF').addEventListener('click', generarMiReportePDF);
+    </script>
+</body>
+</html>

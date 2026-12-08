@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IsaBellaSpa - Reservar Cita</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="config.js"></script>
+</head>
+<body>
+    <header>
+
+    <div class="logo">
+        <img src="images/logo_spa.png"
+             alt="BellaSpa Logo"
+             class="logo-img">
+
+        <h1>IsaBellaSpa</h1>
+    </div>
+
+    <nav>
+
+        <a href="index.html">Inicio</a>
+        <a href="servicios.html">Servicios</a>
+        <a href="quienes-somos.html">Quiénes Somos</a>
+        <a href="contacto.html">Contacto</a>
+        <a href="login.html">Admin</a>
+
+    </nav>
+
+    <div class="header-social">
+
+        <a href="https://www.instagram.com/valen_sanabria26?igsh=YTYycDBkazVtNmtk"
+           target="_blank"
+           class="social-link instagram">
+
+            <i class="fab fa-instagram"></i>
+
+        </a>
+
+        <a href="https://www.tiktok.com/@chiki102604?_r=1&_t=ZS-979vJXRCkaq"
+           target="_blank"
+           class="social-link tiktok">
+
+            <i class="fab fa-tiktok"></i>
+
+        </a>
+
+        <a href="https://wa.me/3235842197"
+           target="_blank"
+           class="social-link whatsapp">
+
+            <i class="fab fa-whatsapp"></i>
+
+        </a>
+
+    </div>
+
+</header>
+
+    <main>
+        <div class="form-container">
+            <h2 style="text-align: center; margin-bottom: 2rem;">📅 Reservar Cita</h2>
+            
+            <!-- Mostrar servicio seleccionado -->
+            <div id="servicioSeleccionadoMsg" style="background: #e8f5e9; padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; display: none;">
+                <p style="margin: 0; color: #2e7d32;">
+                    ✨ <strong>Servicio seleccionado:</strong> <span id="nombreServicio"></span> - 
+                    <span id="precioServicio"></span>
+                </p>
+            </div>
+            
+            <div id="messageDiv" class="message"></div>
+            <form id="citaForm">
+                <div class="form-group">
+                    <label>Número de Cédula *</label>
+                    <input type="text" id="cedula" required placeholder="Ej: 12345678">
+                </div>
+
+                <div class="form-group">
+                    <label>Nombre Completo *</label>
+                    <input type="text" id="nombre" required placeholder="Ej: Ana María Pérez">
+                </div>
+
+                <div class="form-group">
+                    <label>Teléfono *</label>
+                    <input type="tel" id="telefono" required placeholder="Ej: 3001234567">
+                </div>
+
+                <div class="form-group">
+                    <label>Servicio *</label>
+                    <select id="servicio" class="servicio-select" required>
+                        <option value="">Seleccione un servicio</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Profesional *</label>
+                    <select id="profesional" class="profesional-select" required>
+                        <option value="">Seleccione un profesional</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Fecha *</label>
+                    <input type="date" id="fecha" required min="2025-01-20">
+                </div>
+
+                <div class="form-group">
+                    <label>Hora *</label>
+                    <input type="time" id="hora" required min="09:00" max="20:00">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Confirmar Cita</button>
+            </form>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 IsaBellaSpa - Tu espacio de belleza y bienestar</p>
+    </footer>
+
+    <script>
+        let servicioSeleccionado = null;
+        
+        // Verificar si hay un servicio seleccionado desde servicios.html
+        function verificarServicioSeleccionado() {
+            const servicioGuardado = localStorage.getItem('servicioSeleccionado');
+            if (servicioGuardado) {
+                servicioSeleccionado = JSON.parse(servicioGuardado);
+                
+                // Mostrar mensaje de servicio seleccionado
+                document.getElementById('servicioSeleccionadoMsg').style.display = 'block';
+                document.getElementById('nombreServicio').textContent = servicioSeleccionado.nombre;
+                document.getElementById('precioServicio').textContent = `$${servicioSeleccionado.precio.toLocaleString('es-CO')}`;
+                
+                // Limpiar localStorage después de leerlo (opcional)
+                // localStorage.removeItem('servicioSeleccionado');
+            }
+        }
+        
+        async function cargarServicios() {
+            try {
+                const response = await fetch(API_URL + '/api/servicios');
+                const servicios = await response.json();
+                
+                const select = document.getElementById('servicio');
+                select.innerHTML = '<option value="">Seleccione un servicio</option>';
+                servicios.forEach(serv => {
+                    const option = document.createElement('option');
+                    option.value = serv.id_servicio;
+                    option.textContent = `${serv.nombre_servicio} - $${serv.precio.toLocaleString('es-CO')} (${serv.duracion_minutos} min)`;
+                    
+                    // Si hay un servicio seleccionado previamente, seleccionarlo automáticamente
+                    if (servicioSeleccionado && servicioSeleccionado.id_servicio === serv.id_servicio) {
+                        option.selected = true;
+                    }
+                    
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error cargando servicios:', error);
+            }
+        }
+        
+        async function cargarProfesionales() {
+            try {
+                const response = await fetch(API_URL + '/api/profesionales');
+                const profesionales = await response.json();
+                
+                const select = document.getElementById('profesional');
+                select.innerHTML = '<option value="">Seleccione un profesional</option>';
+                profesionales.forEach(prof => {
+                    const option = document.createElement('option');
+                    option.value = prof.id_prof;
+                    option.textContent = prof.nom_prof;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error cargando profesionales:', error);
+            }
+        }
+        
+        async function agendarCita(event) {
+            event.preventDefault();
+            
+            const cedula = document.getElementById('cedula').value;
+            const nombre = document.getElementById('nombre').value;
+            const telefono = document.getElementById('telefono').value;
+            const id_servicio = document.getElementById('servicio').value;
+            const id_prof = document.getElementById('profesional').value;
+            const fecha = document.getElementById('fecha').value;
+            const hora = document.getElementById('hora').value;
+            
+            if (!cedula || !nombre || !telefono || !id_servicio || !id_prof || !fecha || !hora) {
+                showMessage('messageDiv', 'Por favor complete todos los campos', true);
+                return;
+            }
+            
+            try {
+                const response = await fetch(API_URL + '/api/citas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cedula, nombre, telefono, id_prof, id_servicio, fecha, hora })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('messageDiv', `✅ ¡Cita agendada exitosamente! Número de cita: ${data.num_cita}`);
+                    document.getElementById('citaForm').reset();
+                    // Limpiar el servicio seleccionado después de agendar
+                    localStorage.removeItem('servicioSeleccionado');
+                    document.getElementById('servicioSeleccionadoMsg').style.display = 'none';
+                    servicioSeleccionado = null;
+                } else {
+                    showMessage('messageDiv', 'Error al agendar la cita', true);
+                }
+            } catch (error) {
+                showMessage('messageDiv', 'Error de conexión con el servidor', true);
+            }
+        }
+        
+        function showMessage(elementId, message, isError) {
+            const msgDiv = document.getElementById(elementId);
+            msgDiv.textContent = message;
+            msgDiv.className = isError ? 'message error' : 'message success';
+            msgDiv.style.display = 'block';
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+            }, 4000);
+        }
+        
+        // Inicializar
+        verificarServicioSeleccionado();
+        cargarServicios();
+        cargarProfesionales();
+        
+        document.getElementById('citaForm').addEventListener('submit', agendarCita);
+    </script>
+</body>
+</html>

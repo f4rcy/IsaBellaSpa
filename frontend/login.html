@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IsaBellaSpa - Login</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="config.js"></script>
+</head>
+<body>
+    <header>
+
+    <div class="logo">
+        <img src="images/logo_spa.png"
+             alt="IsaBellaSpa Logo"
+             class="logo-img">
+
+        <h1>IsaBellaSpa</h1>
+    </div>
+
+    <nav>
+
+        <a href="index.html">Inicio</a>
+        <a href="servicios.html">Servicios</a>
+        <a href="quienes-somos.html">Quiénes Somos</a>
+        <a href="contacto.html">Contacto</a>
+        <a href="login.html">Admin</a>
+
+    </nav>
+
+    <div class="header-social">
+
+        <a href="https://www.instagram.com/valen_sanabria26?igsh=YTYycDBkazVtNmtk"
+           target="_blank"
+           class="social-link instagram">
+
+            <i class="fab fa-instagram"></i>
+
+        </a>
+
+        <a href="https://www.tiktok.com/@chiki102604?_r=1&_t=ZS-979vJXRCkaq"
+           target="_blank"
+           class="social-link tiktok">
+
+            <i class="fab fa-tiktok"></i>
+
+        </a>
+
+        <a href="https://wa.me/3235842197"
+           target="_blank"
+           class="social-link whatsapp">
+
+            <i class="fab fa-whatsapp"></i>
+
+        </a>
+
+    </div>
+
+</header>
+
+    <main>
+        <div class="form-container">
+            <h2 style="text-align: center; margin-bottom: 2rem;">🔐 Acceso al Sistema</h2>
+            <div id="messageDiv" class="message"></div>
+            
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('admin')">Administrador</button>
+                <button class="tab-btn" onclick="switchTab('colaborador')">Colaborador</button>
+            </div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Usuario</label>
+                    <input type="text" id="usuario" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Ingresar</button>
+            </form>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 IsaBellaSpa - Tu espacio de belleza y bienestar</p>
+    </footer>
+
+    <script>
+        let rolSeleccionado = 'admin';
+        
+        function switchTab(rol) {
+            rolSeleccionado = rol;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const infoDiv = document.getElementById('infoColaboradores');
+            if (rol === 'colaborador') {
+                infoDiv.style.display = 'block';
+                document.querySelector('.form-container h2').innerHTML = '👩‍💼 Acceso Colaborador';
+            } else {
+                infoDiv.style.display = 'none';
+                document.querySelector('.form-container h2').innerHTML = '🔐 Acceso Administrador';
+            }
+        }
+        
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const usuario = document.getElementById('usuario').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch(API_URL + '/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, password, rol: rolSeleccionado })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    localStorage.setItem('rol', rolSeleccionado);
+                    if (rolSeleccionado === 'admin') {
+                        window.location.href = 'admin.html';
+                    } else {
+                        window.location.href = 'colaborador.html';
+                    }
+                } else {
+                    showMessage('messageDiv', 'Credenciales incorrectas', true);
+                }
+            } catch (error) {
+                showMessage('messageDiv', 'Error de conexión', true);
+            }
+        });
+        
+        function showMessage(elementId, message, isError) {
+            const msgDiv = document.getElementById(elementId);
+            msgDiv.textContent = message;
+            msgDiv.className = isError ? 'message error' : 'message success';
+            msgDiv.style.display = 'block';
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
